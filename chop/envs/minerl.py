@@ -60,8 +60,11 @@ def unlock_all_recipes(craftground_env, noop: dict) -> dict:
 
 
 def process_pov(pov: np.ndarray) -> np.ndarray:
-    """Crop off the HUD and shrink the frame to what the network sees."""
-    world = np.asarray(pov)[:HUD_TOP_ROW]
+    """Crop off the HUD and shrink the frame to what the network sees. A frame drawn larger than
+    RENDER_RES (NaturalChopTreesEnv's render_scale, for display videos) is cropped at the same share
+    of its height, so the network still sees the same part of the view."""
+    pov = np.asarray(pov)
+    world = pov[:round(HUD_TOP_ROW * pov.shape[0] / RENDER_RES[1])]
     return np.ascontiguousarray(cv2.resize(world, (OBS_W, OBS_H), interpolation=cv2.INTER_AREA))
 
 

@@ -201,7 +201,7 @@ class NaturalChopTreesEnv(gym.Wrapper):
                  seed: str = SEED, actions: str = "single", spawn: str = "forest",
                  axe: Optional[str] = None, episode_ticks: int = EPISODE_STEPS, log_cap: Optional[int] = None,
                  tick_frames: bool = False, stuck_penalty: float = 0.0, render_wait: bool = True,
-                 minerl_ticks: int = minerl.FRAME_SKIP, replay: float = 0.0):
+                 minerl_ticks: int = minerl.FRAME_SKIP, replay: float = 0.0, render_scale: int = 1):
         """jump: offer the 13 actions with jump / forward_jump (default) instead of the arena's 11.
         Hills and 1-block ledges are common here; without jump the agent can only walk around them.
         Use jump=False to run models trained before jump was added (2026-11-15).
@@ -228,7 +228,10 @@ class NaturalChopTreesEnv(gym.Wrapper):
         Every tick turns YAW_DEGREES / FRAME_SKIP whatever this is, so the turning speed per tick stays
         MineRL's: with 1, a "yaw +40" decision turns 10 degrees and lasts one tick.
         replay: probability that a reset replays a saved hard spawn (see REPLAY_LOGS). Default 0: never.
-        Not with fixed spots (evaluation)."""
+        Not with fixed spots (evaluation).
+        render_scale: actions="minerl" only, draw Minecraft at this many times RENDER_RES (4 = 1280x720)
+        for display videos (tools/record_hd.py). The network still gets the same 64x64 view, shrunk
+        from the bigger frame; last_pov holds the big one."""
         if actions not in ("single", "multi", "minerl"):
             raise ValueError(f"actions must be 'single', 'multi' or 'minerl', not {actions!r}")
         if spawn not in SPAWN_CHECKS:
@@ -252,7 +255,10 @@ class NaturalChopTreesEnv(gym.Wrapper):
         self._noop = NOOP_V2 if self.v2 else NOOP
         # CraftGround's build.gradle reads this when it launches Minecraft (-Xmx).
         os.environ["CRAFTGROUND_JVM_MAX_MEMORY"] = jvm_max_memory
-        width, height = minerl.RENDER_RES if self.minerl else (IMAGE_WIDTH, IMAGE_HEIGHT)
+        if render_scale != 1 and not self.minerl:
+            raise ValueError("render_scale is for actions='minerl' only")
+        width, height = ((minerl.RENDER_RES[0] * render_scale, minerl.RENDER_RES[1] * render_scale)
+                         if self.minerl else (IMAGE_WIDTH, IMAGE_HEIGHT))
         config = InitialEnvironmentConfig(
             image_width=width,
             image_height=height,
@@ -532,7 +538,8 @@ def make_env(port: int = 8023, verbose: bool = False, env_path: Optional[str] = 
              axe: Optional[str] = None, episode_ticks: int = EPISODE_STEPS,
              log_cap: Optional[int] = None, tick_frames: bool = False,
              stuck_penalty: float = 0.0, render_wait: bool = True,
-             minerl_ticks: int = minerl.FRAME_SKIP, replay: float = 0.0) -> NaturalChopTreesEnv:
+             minerl_ticks: int = minerl.FRAME_SKIP, replay: float = 0.0,
+             render_scale: int = 1) -> NaturalChopTreesEnv:
     """env_path: game folder to run from (chop.infra.instances.env_path_for(port)); None = CraftGround's shared one.
     jump: 13 actions with jump (default) or the arena's 11 (for older models).
     actions: "single" or "multi" (see NaturalChopTreesEnv).
@@ -540,12 +547,13 @@ def make_env(port: int = 8023, verbose: bool = False, env_path: Optional[str] = 
     seed: world seed (SEED for training; HELD_OUT_SEED for the held-out evaluation).
     spawn: "forest" (default), "wooded" or "anywhere" (see SPAWN_CHECKS).
     actions="minerl", axe, episode_ticks, log_cap, tick_frames, stuck_penalty, render_wait, minerl_ticks,
-    replay: see NaturalChopTreesEnv."""
+    replay, render_scale: see NaturalChopTreesEnv."""
     return NaturalChopTreesEnv(port=port, verbose=verbose, env_path=env_path, jump=jump,
                                render_distance=render_distance, jvm_max_memory=jvm_max_memory, spots=spots,
                                seed=seed, actions=actions, spawn=spawn, axe=axe, episode_ticks=episode_ticks,
                                log_cap=log_cap, tick_frames=tick_frames, stuck_penalty=stuck_penalty,
-                               render_wait=render_wait, minerl_ticks=minerl_ticks, replay=replay)
+                               render_wait=render_wait, minerl_ticks=minerl_ticks, replay=replay,
+                               render_scale=render_scale)
 
 
 def load_eval_spots(path: Path = EVAL_SPOTS, seed: Optional[str] = None) -> list[dict]:
