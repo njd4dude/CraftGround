@@ -13,10 +13,15 @@ every biome with trees (taiga, snowy taiga, jungle, dark forest, swamp...):
 
 | Agent | Oak/birch forests | Every biome with trees |
 | --- | --- | --- |
-| Impala BC→PPO + CG 2M (MineRL project's BC + PPO model, then 2M ticks of PPO here) | **44.7** | **38.5** |
-| Impala BC + CG 1M (MineRL project's BC model, then 1M ticks of PPO here) | 40.4 | 37.5 |
+| Impala BC→PPO + CG 4.0M, 1 tick per decision, LR 3e-5, target_kl 0.02 (Impala BC→PPO + CG 2M, then 2M more ticks at 1 tick per decision with smaller PPO updates) | not run | **48.4** |
+| Impala BC→PPO + CG 2M (MineRL project's BC + PPO model, then 2M ticks of PPO here) | **44.7** | 40.5 |
 | Line 5d: pure RL here, 5M ticks, last 1M with a penalty for being stuck | 42.0 | 39.3 |
+| Impala BC + CG 1M (MineRL project's BC model, then 1M ticks of PPO here) | 40.4 | 37.5 |
 | Line 5: pure RL here, 4M ticks | 40.0 | 31.6 |
+
+For scale: a human with keyboard and mouse scored 61.4 on 5 of the every-biome spots, where
+Impala BC→PPO + CG 4.0M, 1 tick per decision, LR 3e-5, target_kl 0.02 scores 48.0
+(`play_human.py`, [findings](docs/FINDINGS.md)).
 
 What's behind these, and everything else learned so far: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 
@@ -49,10 +54,12 @@ run.bat evaluate.py <model.zip>                    # score it in the arena
 run.bat experiments.py                             # rebuild the docs tables by hand
 run.bat play.py                                    # play the env yourself, seeing what the agent sees
 run.bat play_human.py                              # play evaluation spots with normal controls (human ceiling check)
+run.bat tools/record_hd.py <model.zip> --spot 15 21   # 1280x720 videos of a MineRL-mode model on chosen spots
 ```
 
 MineRL models (`runs/minerl/`) are detected automatically and run in MineRL mode; add
-`--axe instant` to play them with our one-hit axe. Every flag is in `--help`.
+`--axe instant` to play them with our one-hit axe, and `--minerl-ticks 1` for 1 game tick per
+decision (the best models train this way; evaluate.py reads it from the run). Every flag is in `--help`.
 
 | Where | What |
 | --- | --- |
