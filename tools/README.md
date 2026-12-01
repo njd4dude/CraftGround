@@ -22,6 +22,7 @@ repository root, e.g. `run.bat tools\memtest.py --minutes 20`.
 | `launch_test.py` | Whether launching many instances at once crashes, and why (`results/launch_test.csv`) |
 | `memtest.py` | How much memory natural-world instances use over time (`results/memtest.csv`) |
 | `memprobe.py` | Where running instances' memory goes, next to training (`results/memprobe.csv`) |
+| `profile_inference.py` | How fast a model's network picks actions (latency, throughput, fp16/bf16, batch sizes) and where the time goes (torch.profiler, cProfile); trace files go to `<run>/profiling/` |
 | `wandb_lineage.py` | Sets the W&B group and `lineage:` tags on runs logged before train.py did (`--apply` to write) |
 
 `_bootstrap.py` isn't a tool: the others import it so they can import the `chop` package from `tools/`.
